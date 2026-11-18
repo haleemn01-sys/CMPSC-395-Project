@@ -1,8 +1,9 @@
 # Database Screenshot
 
 Add a real browser screenshot here after running `database/schema.sql` on your MariaDB server.
-The screenshot should show the phpMyAdmin address bar and `campus_cafe` expanded with these five tables:
+The screenshot should show the phpMyAdmin address bar and `campus_cafe` expanded with these six tables:
 
+- staff
 - customers
 - menu_items
 - cafe_orders

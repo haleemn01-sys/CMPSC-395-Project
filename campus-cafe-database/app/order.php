@@ -1,6 +1,7 @@
 <?php
 // One order: add/remove items, change status, record a payment.
 require 'db.php';
+require_staff();
 $db = get_db();
 
 $order_id = (int) ($_GET['id'] ?? 0);
@@ -22,12 +23,13 @@ $payment_stmt->execute([$order_id]);
 $payment = $payment_stmt->fetch();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf_token();
     $action = $_POST['action'] ?? '';
     $back = "order.php?id={$order_id}";
 
     try {
-        if (in_array($action, ['add_item', 'remove_item'], true) && $payment) {
-            flash('This order is already paid, so its items are locked.', 'error');
+        if (in_array($action, ['add_item', 'remove_item'], true) && ($payment || $order['order_status'] === 'Cancelled')) {
+            flash('This order is paid or cancelled, so its items are locked.', 'error');
             redirect($back);
         }
 
@@ -55,17 +57,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Item removed.');
         } elseif ($action === 'update_status') {
             $status = $_POST['order_status'] ?? '';
-            if (in_array($status, ORDER_STATUSES, true)) {
+            if ($order['order_status'] !== 'Cancelled' && $status !== 'Cancelled' && in_array($status, ORDER_STATUSES, true)) {
                 $stmt = $db->prepare('UPDATE cafe_orders SET order_status = ? WHERE order_id = ?');
                 $stmt->execute([$status, $order_id]);
                 flash("Order status set to {$status}.");
+            }
+        } elseif ($action === 'cancel_order') {
+            if ($order['order_status'] !== 'Cancelled') {
+                $db->beginTransaction();
+                $stmt = $db->prepare("UPDATE cafe_orders SET order_status = 'Cancelled' WHERE order_id = ?");
+                $stmt->execute([$order_id]);
+                $stmt = $db->prepare("UPDATE payments SET payment_status = 'Cancelled' WHERE order_id = ?");
+                $stmt->execute([$order_id]);
+                $db->commit();
+                flash('Order cancelled and its payment status updated.');
             }
         } elseif ($action === 'pay') {
             $method = $_POST['payment_method'] ?? '';
             $total_stmt = $db->prepare('SELECT COALESCE(SUM(quantity * unit_price), 0) FROM order_items WHERE order_id = ?');
             $total_stmt->execute([$order_id]);
             $total = $total_stmt->fetchColumn();
-            if (!in_array($method, PAYMENT_METHODS, true) || $total <= 0) {
+            if ($order['order_status'] === 'Cancelled' || !in_array($method, PAYMENT_METHODS, true) || $total <= 0) {
                 flash('Add at least one item and choose a payment method first.', 'error');
                 redirect($back);
             }
@@ -74,6 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Payment of ' . money($total) . ' recorded.');
         }
     } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
         // 1062 = duplicate key: payments.order_id is UNIQUE, so an order can only be paid once.
         if ($e->errorInfo[1] == 1062) {
             flash('This order already has a payment.', 'error');
@@ -117,8 +132,9 @@ require 'header.php';
             <td class="num"><?= money($item['unit_price']) ?></td>
             <td class="num"><?= money($item['line_total']) ?></td>
             <td>
-                <?php if (!$payment): ?>
+                <?php if (!$payment && $order['order_status'] !== 'Cancelled'): ?>
                     <form method="post" class="inline">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="action" value="remove_item">
                         <input type="hidden" name="order_item_id" value="<?= $item['order_item_id'] ?>">
                         <button class="small danger">Remove</button>
@@ -133,10 +149,11 @@ require 'header.php';
     <tr><th colspan="4" class="num">Order total</th><th class="num"><?= money($total) ?></th><th></th></tr>
 </table>
 
-<?php if (!$payment): ?>
+<?php if (!$payment && $order['order_status'] !== 'Cancelled'): ?>
 <div class="card">
     <h3>Add an item</h3>
     <form method="post" class="form-row">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="add_item">
         <label>Menu item
             <select name="menu_item_id" required>
@@ -153,17 +170,27 @@ require 'header.php';
 
 <div class="card">
     <h3>Order status</h3>
-    <form method="post" class="form-row">
-        <input type="hidden" name="action" value="update_status">
-        <label>Status
-            <select name="order_status">
-                <?php foreach (ORDER_STATUSES as $s): ?>
-                    <option <?= $order['order_status'] === $s ? 'selected' : '' ?>><?= $s ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label>
-        <button type="submit">Update status</button>
-    </form>
+    <?php if ($order['order_status'] !== 'Cancelled'): ?>
+        <form method="post" class="form-row">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="update_status">
+            <label>Status
+                <select name="order_status">
+                    <?php foreach (array_diff(ORDER_STATUSES, ['Cancelled']) as $s): ?>
+                        <option <?= $order['order_status'] === $s ? 'selected' : '' ?>><?= $s ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit">Update status</button>
+        </form>
+    <?php endif; ?>
+    <?php if ($order['order_status'] !== 'Cancelled'): ?>
+        <form method="post" class="cancel-form" onsubmit="return confirm('Cancel this order? Any recorded payment will be marked cancelled.');">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="cancel_order">
+            <button type="submit" class="danger">Cancel order</button>
+        </form>
+    <?php endif; ?>
 </div>
 
 <div class="card">
@@ -171,8 +198,11 @@ require 'header.php';
     <?php if ($payment): ?>
         <p><span class="badge <?= e($payment['payment_status']) ?>"><?= e($payment['payment_status']) ?></span>
             <?= money($payment['amount']) ?> by <?= e($payment['payment_method']) ?> on <?= e($payment['payment_date']) ?></p>
+    <?php elseif ($order['order_status'] === 'Cancelled'): ?>
+        <p class="muted">No payment was recorded for this cancelled order.</p>
     <?php else: ?>
         <form method="post" class="form-row">
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="pay">
             <label>Method
                 <select name="payment_method">

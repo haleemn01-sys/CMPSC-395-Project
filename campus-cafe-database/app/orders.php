@@ -1,7 +1,12 @@
 <?php
 // Orders list + start a new order for a customer.
 require 'db.php';
+require_staff();
 $db = get_db();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf_token();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create') {
     $customer_id = (int) ($_POST['customer_id'] ?? 0);
@@ -17,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
     }
 }
 
-$status_filter = $_GET['status'] ?? '';
+$status_filter = $_POST['status'] ?? ($_GET['status'] ?? '');
 $sql = "
     SELECT o.order_id, o.order_date, o.order_status, c.customer_name,
            COUNT(oi.order_item_id) AS line_count,
@@ -49,6 +54,7 @@ require 'header.php';
 <div class="card">
     <h3>Start a new order</h3>
     <form method="post" class="form-row">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="create">
         <label>Customer
             <select name="customer_id" required>
@@ -62,7 +68,8 @@ require 'header.php';
     </form>
 </div>
 
-<form method="get" class="form-row" style="margin-bottom:12px">
+<form method="post" class="form-row" style="margin-bottom:12px">
+    <?= csrf_field() ?>
     <label>Filter by status
         <select name="status" onchange="this.form.submit()">
             <option value="">All</option>

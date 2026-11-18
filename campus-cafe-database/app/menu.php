@@ -1,9 +1,11 @@
 <?php
 // Menu items: create, read, update, delete.
 require 'db.php';
+require_staff();
 $db = get_db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf_token();
     $action = $_POST['action'] ?? '';
     $name     = trim($_POST['item_name'] ?? '');
     $category = $_POST['category'] ?? '';
@@ -59,6 +61,7 @@ require 'header.php';
 <div class="card">
     <h3><?= $editing ? 'Edit menu item' : 'Add a menu item' ?></h3>
     <form method="post" class="form-row">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="<?= $editing ? 'update' : 'create' ?>">
         <?php if ($editing): ?>
             <input type="hidden" name="menu_item_id" value="<?= $editing['menu_item_id'] ?>">
@@ -92,6 +95,7 @@ require 'header.php';
             <td>
                 <a class="btn small" href="menu.php?edit=<?= $item['menu_item_id'] ?>">Edit</a>
                 <form method="post" class="inline" onsubmit="return confirm('Delete this menu item?');">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="menu_item_id" value="<?= $item['menu_item_id'] ?>">
                     <button class="small danger">Delete</button>

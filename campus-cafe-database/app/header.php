@@ -1,13 +1,12 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+start_app_session();
 $current = basename($_SERVER['SCRIPT_NAME']);
-$nav = [
+$nav = empty($_SESSION['staff_id']) ? [] : [
     'index.php'     => 'Dashboard',
     'menu.php'      => 'Menu',
     'customers.php' => 'Customers',
     'orders.php'    => 'Orders',
+    'sales.php'     => 'Sales',
 ];
 ?>
 <!DOCTYPE html>
@@ -25,6 +24,13 @@ $nav = [
         <?php foreach ($nav as $file => $label): ?>
             <a href="<?= $file ?>" class="<?= $current === $file ? 'active' : '' ?>"><?= $label ?></a>
         <?php endforeach; ?>
+        <?php if (!empty($_SESSION['staff_id'])): ?>
+            <span class="staff-name"><?= e($_SESSION['staff_name'] ?? $_SESSION['staff_username']) ?></span>
+            <form method="post" action="logout.php" class="inline">
+                <?= csrf_field() ?>
+                <button class="nav-logout" type="submit">Log out</button>
+            </form>
+        <?php endif; ?>
     </nav>
 </header>
 <main>

@@ -1,18 +1,24 @@
 <?php
 // Dashboard: proves PHP is connected to MariaDB and summarizes the data.
 require 'db.php';
+require_staff();
 $db = get_db();
 
 $server_version = $db->query('SELECT VERSION()')->fetchColumn();
 $database_name  = $db->query('SELECT DATABASE()')->fetchColumn();
 
 $counts = [];
-foreach (['customers', 'menu_items', 'cafe_orders', 'order_items', 'payments'] as $table) {
+foreach (['customers', 'menu_items', 'cafe_orders', 'order_items', 'payments', 'staff'] as $table) {
     // Table names come from the fixed list above, not user input.
     $counts[$table] = $db->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
 }
 
-$revenue = $db->query("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payment_status = 'Paid'")->fetchColumn();
+$revenue = $db->query("
+    SELECT COALESCE(SUM(p.amount), 0)
+    FROM payments p
+    JOIN cafe_orders o ON o.order_id = p.order_id
+    WHERE p.payment_status = 'Paid' AND o.order_status <> 'Cancelled'
+")->fetchColumn();
 
 $recent_orders = $db->query("
     SELECT o.order_id, o.order_date, o.order_status, c.customer_name,
@@ -43,6 +49,7 @@ require 'header.php';
     <div class="stat"><b><?= $counts['cafe_orders'] ?></b>Orders</div>
     <div class="stat"><b><?= $counts['order_items'] ?></b>Order items</div>
     <div class="stat"><b><?= $counts['payments'] ?></b>Payments</div>
+    <div class="stat"><b><?= $counts['staff'] ?></b>Staff accounts</div>
     <div class="stat"><b><?= money($revenue) ?></b>Paid revenue</div>
 </div>
 
