@@ -267,3 +267,9 @@ erDiagram
 
 - **Status values are only checked in PHP.** `order_status`, `payment_method`, and `payment_status` are `TINYTEXT` in the database, so allowed values are enforced by the app.
 - **No customer-facing ordering page yet.** The site is a staff tool.
+## Project Check-in 2 -December 1, 2026
+### Screenshots
+## CRUD workflow
+### Validation and security
+### Remaining tasks
+### Known issues
