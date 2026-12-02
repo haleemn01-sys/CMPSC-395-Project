@@ -285,5 +285,15 @@ erDiagram
 - **CSRF tokens:** every form includes a hidden random CSRF token (`csrf_field()`), and `verify_csrf_token()` checks it on every POST using `hash_equals()`. A bad or missing token gets a 403 error.
 - **Staff-only access:** every page except login requires a staff sign-in, and session cookies are set `httponly` with `samesite=Lax`.
 ### Remaining tasks
+- Finish the Check-In 2 screenshots (login page, sales report, and a retaken phpMyAdmin tables screenshot showing all six tables) and the CRUD workflow screenshots.
+- Test every page end to end in the VM: login, menu, customers, orders, order detail with payment, and the sales report.
+- Decide on a customer-facing ordering page, or explain in the presentation that the site is a staff tool.
+- Move the allowed values for order status, payment method and payment status into the database so they are not only checked in PHP.
+- Change or remove the sample `admin` login before the final demo.
+- Prepare the final presentation and demo walkthrough.
+- Final README cleanup, then `git pull` and push.
 
 ### Known issues
+- **Status values are only checked in PHP.** `order_status`, `payment_method`, and `payment_status` are `TINYTEXT` in the database, so allowed values are enforced by the app.
+- **No customer-facing ordering page yet.** The site is a staff tool.
+- **Sample login still exists.** The sample data creates a development account with username `admin` and password `password`. It should be changed or removed before real use.
