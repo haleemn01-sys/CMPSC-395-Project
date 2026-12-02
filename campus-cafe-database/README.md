@@ -271,5 +271,19 @@ erDiagram
 ### Screenshots
 ## CRUD workflow
 ### Validation and security
+**Validation (checking what users type in)**
+- **Required fields:** customer name is required on the customer form, and menu item name and price are required on the menu form. The forms mark them `required`, and the PHP checks them again on the server (including that the category is one of the allowed menu categories).
+- **Input trimming:** `trim()` removes extra spaces from customer name, email, phone, menu item name and the login username before they are used.
+- **Email check:** if an email is entered, `filter_var(..., FILTER_VALIDATE_EMAIL)` checks that it is a valid email format before saving.
+- **Prices checked as numbers:** a menu price must pass `is_numeric()` and cannot be negative. The price field is also `type="number"` with `min="0"`.
+- **IDs and quantities:** ids and quantities from forms and URLs are cast to integers with `(int)`.
+
+**Security (protecting the app and its data)**
+- **Prepared statements:** every query that uses user input is a PDO prepared statement with `?` placeholders, and emulated prepares are turned off, so user input cannot change the SQL.
+- **Escaped output:** user-entered text is shown through the `e()` helper, which uses `htmlspecialchars`, so it cannot inject HTML or scripts (XSS).
+- **Hashed passwords:** staff passwords are stored as bcrypt hashes in `staff.password_hash`, never as plain text. Login uses `password_verify()`, and the session id is regenerated after a successful login.
+- **CSRF tokens:** every form includes a hidden random CSRF token (`csrf_field()`), and `verify_csrf_token()` checks it on every POST using `hash_equals()`. A bad or missing token gets a 403 error.
+- **Staff-only access:** every page except login requires a staff sign-in, and session cookies are set `httponly` with `samesite=Lax`.
 ### Remaining tasks
+
 ### Known issues
