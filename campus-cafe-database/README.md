@@ -250,7 +250,7 @@ erDiagram
 1. Import `database/schema.sql` (and optionally `database/sample_data.sql`) in phpMyAdmin.
 2. Copy the `app/` folder to the web server, for example `/var/www/html/campus-cafe/`.
 3. In `app/`, copy `config.example.php` to `config.php` and enter your MariaDB username and password.
-4. Open `http://<VM-IP>/campus-cafe/` in a browser.
+4. Open `http://localhost:8080/campus-cafe/` in a browser.
 
 ### Progress summary
 
