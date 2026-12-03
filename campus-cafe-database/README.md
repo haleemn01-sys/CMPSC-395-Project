@@ -267,9 +267,45 @@ erDiagram
 
 - **Status values are only checked in PHP.** `order_status`, `payment_method`, and `payment_status` are `TINYTEXT` in the database, so allowed values are enforced by the app.
 - **No customer-facing ordering page yet.** The site is a staff tool.
-## Project Check-in 2 -December 1, 2026
+
+---
+
+## Project Check-In 2 — December 2, 2026
+
 ### Screenshots
-## CRUD workflow
+
+**Dashboard:** PHP is connected to MariaDB and the dashboard shows live counts from the database.
+
+![Updated dashboard](screenshots/dashboard-v2.jpg)
+
+**Records in the database:** the `campus_cafe` tables in phpMyAdmin, with the number of rows in each table.
+
+![campus_cafe tables with records in phpMyAdmin](screenshots/phpmyadmin-tables.png)
+
+### CRUD workflow
+
+We ran a full create, read, update and delete workflow on the **Customers** page.
+
+**1. Create:** we filled in the add-customer form with a test customer.
+
+![Add customer form filled in](screenshots/crud-1-create-form.jpg)
+
+**2. Read:** after saving, the app confirms "Added customer Test Student," and the new customer (ID 4) shows up in the list.
+
+![New customer in the list](screenshots/crud-2-created.jpg)
+
+**3. Update:** we clicked **Edit** on Test Student and changed the email and phone number.
+
+![Edit customer form](screenshots/crud-3-edit-form.jpg)
+
+**4. Updated record:** after saving, the app confirms "Updated Test Student," and the list shows the new email and phone.
+
+![Updated customer in the list](screenshots/crud-4-updated.jpg)
+
+**5. Delete:** we clicked **Delete** and confirmed. The app shows "Customer deleted," and Test Student is gone from the list.
+
+![Customer deleted](screenshots/crud-5-deleted.jpg)
+
 ### Validation and security
 **Validation (checking what users type in)**
 - **Required fields:** customer name is required on the customer form, and menu item name and price are required on the menu form. The forms mark them `required`, and the PHP checks them again on the server (including that the category is one of the allowed menu categories).
@@ -285,7 +321,8 @@ erDiagram
 - **CSRF tokens:** every form includes a hidden random CSRF token (`csrf_field()`), and `verify_csrf_token()` checks it on every POST using `hash_equals()`. A bad or missing token gets a 403 error.
 - **Staff-only access:** every page except login requires a staff sign-in, and session cookies are set `httponly` with `samesite=Lax`.
 ### Remaining tasks
-- Finish the Check-In 2 screenshots (login page, sales report, and a retaken phpMyAdmin tables screenshot showing all six tables) and the CRUD workflow screenshots.
+- Deploy the latest code from GitHub to the VM and re-run `schema.sql` so the `staff` table exists. The VM still runs an older version without the login page and sales report.
+- Take screenshots of the login page and sales report once they are deployed.
 - Test every page end to end in the VM: login, menu, customers, orders, order detail with payment, and the sales report.
 - Decide on a customer-facing ordering page, or explain in the presentation that the site is a staff tool.
 - Move the allowed values for order status, payment method and payment status into the database so they are not only checked in PHP.
@@ -296,4 +333,6 @@ erDiagram
 ### Known issues
 - **Status values are only checked in PHP.** `order_status`, `payment_method`, and `payment_status` are `TINYTEXT` in the database, so allowed values are enforced by the app.
 - **No customer-facing ordering page yet.** The site is a staff tool.
+- **The VM is behind GitHub.** The copy of the app on our VM is an older version, so it has no login page or sales report yet, and its database has five tables (no `staff` table).
 - **Sample login still exists.** The sample data creates a development account with username `admin` and password `password`. It should be changed or removed before real use.
+
